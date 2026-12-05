@@ -163,30 +163,49 @@ Every task follows the SoarOS task pattern (see
 
 ---
 
-# Board: <BOARD NAME>
+# Board: DAQBoard
 
-> Copy this file to the board repo root as `BOARD.md` and fill it in. It is
-> board-owned and is appended to the generated `AGENTS.md`. Keep it short:
-> facts an AI agent needs that it cannot reliably work out from the code.
+> Board-owned facts for AI agents, appended to the generated `AGENTS.md`.
+> Peripherals and pins come from `DAQBoard.ioc`. Sensor-to-bus mapping comes from
+> `Components/PollingTask.hpp`. Items marked TODO still need a human to fill in.
 
 ## Hardware
 
-- MCU: <e.g. STM32H743VIT6>
-- Purpose: <what this board does on the rocket / ground system>
+- MCU: STM32H743ZIT6 (LQFP144)
+- Purpose: TODO (what this board does on the rocket / ground system). From the
+  code: it polls IMUs, magnetometer, barometers and GPS, logs them to QSPI flash
+  depending on the rocket state, and is a CAN daughter node.
 
 ## Peripherals and buses
 
-| Peripheral | Instance | Connected to  |
-| ---------- | -------- | ------------- |
-| <SPI>      | <hspi2>  | <LSM6DSO IMU> |
-| <UART>     | <UART8>  | <Debug>       |
+| Peripheral | Instance  | Connected to                                             |
+| ---------- | --------- | -------------------------------------------------------- |
+| SPI        | `hspi1`   | MS5611 barometer (CS `BARO11_CS`, PG9)                   |
+| SPI        | `hspi2`   | LSM6DSO32 IMU (CS `IMU32_CS`, PA3)                       |
+| SPI        | `hspi3`   | MS5607 barometer (CS `BARO07_CS`, PD4)                   |
+| SPI        | `hspi4`   | MMC5983MA magnetometer (CS `MAG_CS`, PE4)                |
+| SPI        | `hspi5`   | TODO: enabled in the `.ioc`, not used in `Components/`   |
+| SPI        | `hspi6`   | LSM6DSO IMU (CS `IMU16_CS`, PC4) and GPS (CS `GPS_CS`, PB11), shared bus |
+| QUADSPI    | `hqspi`   | MX66L1G45G 1 Gb flash (logging)                          |
+| FDCAN      | `hfdcan1` | CAN bus (PD0 RX / PD1 TX), `CanAutoNodeDaughter`         |
+| UART       | `UART8`   | Debug console (`UART::Debug`, PE0 RX / PE1 TX)           |
+| USB        | `USB_OTG_FS` | TODO: what it is used for                             |
+| GPIO       | `ResetPin` (PB9) | Shared sensor reset line, driven high in `run_main()` |
+| GPIO       | `IMU16_INT` (PA4) | LSM6DSO interrupt input                          |
+| GPIO       | `IMU32A_CS` (PA0) | TODO: chip select for what? Not used in `Components/` |
 
 ## Tasks
 
-| Task        | Purpose              |
-| ----------- | -------------------- |
-| <DebugTask> | <debug UART console> |
+| Task          | Purpose                                                              |
+| ------------- | -------------------------------------------------------------------- |
+| `UARTTask`    | SoarOS UART output (`SOAR_PRINT`)                                    |
+| `CubeTask`    | SoarOS system task                                                   |
+| `DebugTask`   | Debug UART console on UART8                                          |
+| `FlashTask`   | MX66L1G45G QSPI flash operations                                     |
+| `PollingTask` | Initializes and polls all sensors, publishes via DataBroker, CAN node |
+| `CANTask`     | CAN bus manager                                                      |
+| `LoggingTask` | Subscribes to IMU / mag / baro / GPS data and logs it to flash        |
 
 ## Board-specific rules
 
-- <e.g. Never change the RS485 timing constants without testing against the RCU>
+- TODO
